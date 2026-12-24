@@ -5,7 +5,7 @@ html,body { height:100%; overflow:hidden; background:#04121c; color:var(--ink); 
 button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; text-align:inherit; }
 button:focus-visible, input:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
 #hud { position:fixed; inset:0; pointer-events:none; transition:opacity .3s; }
-.menu #hud { opacity:0; visibility:hidden; }
+.menu #hud, body:has(#overlay.show) #hud { opacity:0; visibility:hidden; }
 #hud button { pointer-events:auto; }
 .col { position:absolute; top:50%; transform:translateY(-50%); width:176px; display:flex; flex-direction:column; gap:12px; }
 .col.left { right:calc(50% + var(--half,200px) + 14px); }
