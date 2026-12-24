@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#04121c" />
+  <meta name="description" content="Stapel buizen, verbind koud met warm en laat het stromen. Een 3D-blokkenspel." />
+  <title>PlumbTris</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23062233'/%3E%3Cpath d='M0 16h10a6 6 0 0 1 6-6V0' fill='none' stroke='%232fb8ff' stroke-width='7'/%3E%3Cpath d='M32 16h-10a6 6 0 0 0-6 6v10' fill='none' stroke='%23ff7a2f' stroke-width='7'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body class="menu">
+  <canvas id="stage"></canvas>
+  <div id="popups" aria-hidden="true"></div>
+
+  <div id="hud">
+    <div class="col left">
+      <div class="stat big"><label>Score</label><b id="score">0</b><small id="best"></small></div>
+      <div class="stat"><label>Level</label><b id="level">1</b><small id="rank"></small><i class="bar"><i id="levelbar"></i></i></div>
+      <button class="stat piece" id="holdbox" data-act="hold"><label>Bewaard <kbd>C</kbd></label><span id="hold"></span></button>
+    </div>
+    <div class="col right">
+      <div class="stat piece" id="nextbox"><label>Volgende</label><span id="next"></span></div>
+      <button class="stat flush" id="flushbox" data-act="flush"><label>Doorspoelen <kbd>F</kbd></label><i class="bar"><i id="flushbar"></i></i><small id="flushtxt"></small></button>
+      <div class="stat combo" id="combobox"><label>Reeks</label><b id="combo"></b><span id="combopips"></span></div>
+    </div>
+    <div class="tools">
+      <button id="mute" aria-label="Geluid"></button>
+      <button id="pause" aria-label="Pauze">❚❚</button>
+    </div>
+    <div class="touch">
+      <button data-act="mirror">⇋<small>Spiegel</small></button>
+      <button data-act="ccw">↺<small>Draai</small></button>
+      <button data-act="drop" class="main">⤓<small>Laten vallen</small></button>
+      <button data-act="cw">↻<small>Draai</small></button>
+      <button data-act="flush" id="flushtouch">≋<small>Spoelen</small></button>
+    </div>
+  </div>
+
+  <div id="overlay"><div id="card"></div></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
