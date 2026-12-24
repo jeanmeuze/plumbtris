@@ -8,12 +8,12 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { COLS, ROWS, HIDDEN, DIRS, E, W, networks, place, dropY } from './engine.js';
 
-export const COLORS = ['#ff8a5c', '#ffc53d', '#8fd14f', '#2ec4a6', '#4aa8ff', '#8a7dff', '#e56bd6', '#b8c7d9'];
+// Bewust geen blauw of oranje: die kleuren betekenen koud en warm water
+export const COLORS = ['#ffe14d', '#93e03a', '#1fcf8a', '#a878ff', '#f064e4', '#ff4f86', '#dfe7ee', '#7ff0dc'];
 const COLD = new THREE.Color(0.0, 0.42, 1.7);
 const HOT = new THREE.Color(1.9, 0.2, 0.0);
 const GOLD = new THREE.Color(1.7, 0.85, 0.05);
 const WHITE = new THREE.Color(1.2, 1.5, 1.8);
-const WHITE1 = new THREE.Color(1, 1, 1);
 const BLACK = new THREE.Color(0, 0, 0);
 const wx = (x) => x - (COLS - 1) / 2;
 const wy = (y) => ROWS - 1 - y;
@@ -95,24 +95,20 @@ const armM = DIRS.map((_, i) => new THREE.Matrix4().makeRotationZ(-i * Math.PI /
 
 class Layer {
   constructor(scene, cap, mats) {
-    const arm = new THREE.CylinderGeometry(0.165, 0.165, 0.5, 14, 1, true).translate(0, 0.25, 0.24);
-    const collar = new THREE.CylinderGeometry(0.245, 0.245, 0.13, 16).translate(0, 0.435, 0.24);
-    this.block = new Part(scene, new RoundedBoxGeometry(0.95, 0.95, 0.46, 3, 0.1), mats.block, cap);
+    const arm = new THREE.CylinderGeometry(0.215, 0.215, 0.5, 18, 1, true).translate(0, 0.25, 0.24);
+    const collar = new THREE.CylinderGeometry(0.31, 0.31, 0.15, 20).translate(0, 0.42, 0.24);
     this.arm = new Part(scene, arm, mats.pipe, cap * 4);
     this.collar = new Part(scene, collar, mats.collar, cap * 4);
-    this.hub = new Part(scene, new THREE.SphereGeometry(0.215, 18, 12).translate(0, 0, 0.24), mats.pipe, cap);
+    this.hub = new Part(scene, new THREE.SphereGeometry(0.25, 20, 14).translate(0, 0, 0.24), mats.pipe, cap);
     this.ball = new Part(scene, new THREE.SphereGeometry(0.36, 24, 16).translate(0, 0, 0.3), mats.collar, cap);
-    this.parts = [this.block, this.arm, this.collar, this.hub, this.ball];
+    this.parts = [this.arm, this.collar, this.hub, this.ball];
     this.m = new THREE.Matrix4();
-    this.dark = new THREE.Color();
     this.light = new THREE.Color();
     this.half = new THREE.Color();
   }
   cell(m, cell, color, glow) {
-    this.dark.copy(color).multiplyScalar(0.42);
-    this.light.copy(color).lerp(WHITE1, 0.12).multiplyScalar(1 - 0.85 * Math.min(1, Math.max(glow.r, glow.b))); // water verdringt de metaalkleur
+    this.light.copy(color).multiplyScalar(0.8).multiplyScalar(1 - 0.85 * Math.min(1, Math.max(glow.r, glow.b))); // water verdringt de metaalkleur
     this.half.copy(glow).multiplyScalar(0.07);
-    this.block.push(m, this.dark, this.half);
     if (cell.kind === 'bomb') { this.ball.push(m, color, glow); return; }
     this.hub.push(m, this.light, glow);
     DIRS.forEach((d, i) => {
@@ -192,12 +188,11 @@ export class View {
     this.backdrop.add(key.clone(), rim.clone());
 
     this.solid = new Layer(this.scene, COLS * ROWS + 12, {
-      block: glowMaterial({ roughness: 0.5, metalness: 0.1 }),
-      pipe: glowMaterial({ roughness: 0.32, metalness: 0.25 }),
-      collar: glowMaterial({ roughness: 0.35, metalness: 0.5 }),
+      pipe: glowMaterial({ roughness: 0.45, metalness: 0.1 }),
+      collar: glowMaterial({ roughness: 0.5, metalness: 0.15 }),
     });
     const ghost = (opacity) => glowMaterial({ roughness: 0.6, transparent: true, opacity, depthWrite: false });
-    this.ghost = new Layer(this.scene, 12, { block: ghost(0.16), pipe: ghost(0.42), collar: ghost(0.22) });
+    this.ghost = new Layer(this.scene, 12, { pipe: ghost(0.13), collar: ghost(0.2) });
     this.particles = new Particles(this.scene);
     this.buildRoom();
 
@@ -269,8 +264,8 @@ export class View {
       transparent: true,
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec2 v;void main(){vec2 c=v*vec2(${COLS}.,${VIS}.);vec2 f=abs(fract(c)-.5);float l=smoothstep(.465,.5,max(f.x,f.y));
-        float ch=mod(floor(c.x),2.);vec3 col=mix(vec3(.006,.016,.03),vec3(.011,.027,.046),ch);
-        col+=vec3(.03,.1,.15)*l*.55;col+=vec3(0.,.035,.09)*exp(-c.x*1.3)+vec3(.09,.022,0.)*exp(-(${COLS}.-c.x)*1.3);gl_FragColor=vec4(col,1.);}`,
+        float ch=mod(floor(c.x),2.);vec3 col=mix(vec3(.004,.008,.014),vec3(.006,.012,.02),ch);
+        col+=vec3(.03,.07,.1)*l*.4;col+=vec3(0.,.015,.04)*exp(-c.x*1.3)+vec3(.04,.01,0.)*exp(-(${COLS}.-c.x)*1.3);gl_FragColor=vec4(col,1.);}`,
     }));
     back.position.set(0, VIS / 2 - 0.5, -0.3);
     s.add(back);
@@ -458,7 +453,7 @@ export class View {
       if (Math.abs(this.flip) < 0.01) this.flip = 0;
       q.setFromAxisAngle(Z, this.spin).multiply(q2.setFromAxisAngle(Y, this.flip));
       const root = new THREE.Matrix4().compose(p.set(a.x, a.y, 0.12), q, sc.setScalar(a.s));
-      const base = new THREE.Color(0.09, 0.1, 0.11);
+      const base = new THREE.Color(0.02, 0.02, 0.02);
       for (const c of pc.cells) {
         m.makeTranslation(c.x - (pc.w - 1) / 2, (pc.h - 1) / 2 - c.y, 0).premultiply(root);
         solid.cell(m, c, colorOf(c), special(c).clone().add(base));

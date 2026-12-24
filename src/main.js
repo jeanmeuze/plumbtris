@@ -54,8 +54,7 @@ function pieceSvg(p, u) {
     const x = c.x * u, y = c.y * u, m = u / 2;
     const col = c.kind === 'wild' ? '#ffce4a' : c.kind === 'bomb' ? '#ff4b3e' : COLORS[c.color];
     const lines = DIRS.filter((d) => c.mask & d.bit).map((d) => `M${x + m} ${y + m}l${d.dx * m} ${d.dy * m}`).join('');
-    return `<rect x="${x + 1}" y="${y + 1}" width="${u - 2}" height="${u - 2}" rx="${u * 0.18}" fill="${col}" fill-opacity=".3"/>
-      ${c.kind === 'bomb' ? `<circle cx="${x + m}" cy="${y + m}" r="${u * 0.32}" fill="${col}"/>` : `<path d="${lines}" stroke="${col}" stroke-width="${u * 0.3}" fill="none"/><circle cx="${x + m}" cy="${y + m}" r="${u * 0.2}" fill="${col}"/>`}`;
+    return `${c.kind === 'bomb' ? `<circle cx="${x + m}" cy="${y + m}" r="${u * 0.32}" fill="${col}"/>` : `<path d="${lines}" stroke="${col}" stroke-width="${u * 0.42}" fill="none"/><circle cx="${x + m}" cy="${y + m}" r="${u * 0.27}" fill="${col}"/>`}`;
   });
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${parts.join('')}</svg>`;
 }
@@ -104,7 +103,7 @@ function boardHtml() {
   if (top === null) return '<h3>Topscores</h3><p>Laden…</p>';
   if (top === false) return '<h3>Topscores</h3><p>Het scorebord is nu niet bereikbaar. Je eigen record blijft op dit toestel bewaard.</p>';
   if (!top.length) return '<h3>Topscores</h3><p>Nog geen scores. De eerste plaats is vrij!</p>';
-  return `<h3>Topscores</h3><table>${top.slice(0, 10).map((s, i) => `<tr class="${s.me ? 'me' : ''}"><td>${i + 1}</td><td>${esc(s.name)} <span class="lv">level ${s.level}</span></td><td>${fmt(s.score)}</td></tr>`).join('')}</table>`;
+  return `<h3>Topscores</h3><div class="rows"><table>${top.slice(0, 20).map((s, i) => `<tr class="${s.me ? 'me' : ''}"><td>${i + 1}</td><td>${esc(s.name)} <span class="lv">level ${s.level}</span></td><td>${fmt(s.score)}</td></tr>`).join('')}</table></div>`;
 }
 const paintBoard = () => { const el = $('scores'); if (el) el.innerHTML = boardHtml(); };
 const loadBoard = () => api('scores').then((d) => { top = d.scores; }, () => { top = false; }).then(paintBoard);
@@ -119,14 +118,36 @@ function show(html, one) {
 }
 const hide = () => { $('overlay').classList.remove('show'); document.activeElement?.blur(); };
 
+const player = () => store.get('name', '');
+const cleanName = (v) => v.replace(/[^\p{L}\p{N} ._\-!?]/gu, '').trim().slice(0, 14);
+
+/** Eerste bezoek, of naam wijzigen. */
+function askName() {
+  show(`<div><h1><span class="c">Plumb</span><span class="h">Tris</span></h1>
+    <p class="lead">${player() ? 'Onder welke naam wil je spelen?' : 'Welkom! Hoe heet je?'}</p>
+    <form id="f"><input id="name" maxlength="14" placeholder="Naam of bijnaam" autocomplete="off" aria-label="Naam of bijnaam" value="${esc(player())}"></form>
+    <p class="note" id="note">Je naam en scores komen op het openbare scorebord. Een bijnaam mag.</p>
+    <button class="cta" id="go">Verder</button></div>`, true);
+  $('name').focus();
+  $('f').onsubmit = (ev) => { ev.preventDefault(); $('go').click(); };
+  $('go').onclick = () => {
+    const name = cleanName($('name').value);
+    if (!name) { $('note').textContent = 'Vul een naam in met minstens één letter of cijfer.'; $('name').focus(); return; }
+    store.set('name', name);
+    menu();
+  };
+}
+
 function menu() {
   demo = true; demoPlan = null;
   document.body.classList.add('menu');
   audio.setMusic(false);
   game.start();
+  if (!player()) { askName(); return; }
   show(`<div><h1><span class="c">Plumb</span><span class="h">Tris</span></h1>
     <p class="lead">Leg buizen van de koude naar de warme wand. Zodra ze verbonden zijn, spoelt het water alles weg.</p>
     <button class="cta" id="go">Spelen</button>
+    <p class="who">Je speelt als <b>${esc(player())}</b> <button id="rename">Wijzig</button></p>
     <ul class="tips">
       <li><b>Elk blok is uniek.</b> Draai het, spiegel het of bewaar het voor later.</li>
       <li><b>Lekken helpen.</b> Een open buis tegen een ander blok spuit dat blok mee weg.</li>
@@ -135,6 +156,7 @@ function menu() {
     <p class="keys"><kbd>←</kbd> <kbd>→</kbd> schuiven &nbsp; <kbd>↑</kbd> <kbd>Z</kbd> draaien &nbsp; <kbd>M</kbd> spiegelen &nbsp; <kbd>↓</kbd> sneller<br><kbd>Spatie</kbd> laten vallen &nbsp; <kbd>C</kbd> bewaren &nbsp; <kbd>F</kbd> doorspoelen &nbsp; <kbd>P</kbd> pauze</p></div>
     <div class="board" id="scores">${boardHtml()}</div>`);
   $('go').onclick = play;
+  $('rename').onclick = askName;
   loadBoard();
 }
 
@@ -156,7 +178,9 @@ function pause(on = !game.paused) {
   audio.setMusic(!on);
   if (!on) { hide(); return; }
   show(`<div><h2>Even pauze</h2><p class="facts">${fmt(game.score)} punten, level ${game.level}</p>
-    <button class="cta" id="go">Verder spelen</button><button class="ghostbtn" id="quit">Stoppen en naar het menu</button></div>`, true);
+    <button class="cta" id="go">Verder spelen</button><button class="ghostbtn" id="quit">Stoppen en naar het menu</button></div>
+    <div class="board" id="scores">${boardHtml()}</div>`);
+  loadBoard();
   $('go').onclick = () => pause(false);
   $('quit').onclick = menu;
 }
@@ -170,34 +194,33 @@ function gameOver() {
   show(`<div><h2>${record ? 'Nieuw record!' : 'Verstopt!'}</h2>
     <div class="final">${fmt(score)}</div>
     <p class="facts">${title(level)}, level ${level}. ${flowsMade} keer doorstroming, langste reeks ${bestCombo}, grootste netwerk ${biggest} buizen.</p>
-    ${score > 0 ? `<form id="f"><input id="name" maxlength="14" placeholder="Bijnaam" autocomplete="off" aria-label="Bijnaam" value="${esc(store.get('name', ''))}"><button>Bewaar</button></form>
-    <p class="note" id="note">Komt op het openbare scorebord. Gebruik een bijnaam.</p>` : ''}
+    <p class="note" id="note"></p>
     <button class="cta" id="go">Nog een keer</button><button class="ghostbtn" id="quit">Menu</button></div>
     <div class="board" id="scores">${boardHtml()}</div>`);
-  loadBoard();
   $('go').onclick = play;
   $('quit').onclick = menu;
-  const form = $('f');
-  if (form) form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    const name = $('name').value.trim();
-    if (!name) { $('note').textContent = 'Vul eerst een bijnaam in.'; $('name').focus(); return; }
-    store.set('name', name);
-    const btn = form.querySelector('button');
-    btn.disabled = true;
-    $('note').textContent = 'Bewaren…';
+  if (!score) { loadBoard(); return; }
+  const mine = session, note = $('note');
+  const save = async () => {
+    note.textContent = 'Score bewaren…';
     try {
-      const id = await session;
-      if (!id) throw new Error('Het scorebord was niet bereikbaar toen dit spel begon');
-      const d = await api('scores', { id, name, score, level, flows: flowsMade, combo: bestCombo, biggest, cleared });
+      const id = await mine;
+      if (!id) throw new Error('het scorebord was niet bereikbaar toen dit spel begon');
+      const d = await api('scores', { id, name: player(), score, level, flows: flowsMade, combo: bestCombo, biggest, cleared });
       top = d.scores;
-      if (!$('note')) return;
-      form.remove(); $('note').textContent = `Bewaard. Je staat op plaats ${d.rank}.`;
-      paintBoard(); $('go').focus();
+      note.textContent = `Bewaard als ${player()}. Je staat op plaats ${d.rank}.`;
+      if (note.isConnected) paintBoard();
     } catch (err) {
-      if ($('note')) { $('note').textContent = `Niet bewaard: ${err.message}.`; btn.disabled = false; }
+      note.textContent = `Niet bewaard: ${err.message}. `;
+      if (await mine) {
+        const b = document.createElement('button');
+        b.textContent = 'Opnieuw proberen'; b.onclick = save;
+        note.append(b);
+      }
+      if (note.isConnected) loadBoard();
     }
   };
+  save();
 }
 
 // ── Besturing ────────────────────────────────────────────────────────
