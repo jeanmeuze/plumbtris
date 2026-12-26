@@ -29,11 +29,16 @@
       <button id="pause" aria-label="Pauze">❚❚</button>
     </div>
     <div class="touch">
-      <button data-act="mirror">⇋<small>Spiegel</small></button>
-      <button data-act="ccw">↺<small>Draai</small></button>
-      <button data-act="drop" class="main">⤓<small>Laten vallen</small></button>
-      <button data-act="cw">↻<small>Draai</small></button>
-      <button data-act="flush" id="flushtouch">≋<small>Spoelen</small></button>
+      <div class="pad">
+        <button data-act="mirror" class="extra">⇋ <small>Spiegel</small></button>
+        <button data-dir="-1" class="go">◀&#xFE0E;<small>Links</small></button>
+        <button data-act="cw">↻<small>Draai</small></button>
+      </div>
+      <div class="pad">
+        <button data-act="flush" id="flushtouch" class="extra">≋ <small>Spoelen</small></button>
+        <button data-act="drop">⤓<small>Drop</small></button>
+        <button data-dir="1" class="go">▶&#xFE0E;<small>Rechts</small></button>
+      </div>
     </div>
   </div>
 

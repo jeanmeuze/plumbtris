@@ -58,7 +58,7 @@ function pieceSvg(p, u) {
   });
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${parts.join('')}</svg>`;
 }
-const compact = () => innerWidth <= 820 || innerWidth <= innerHeight;
+const compact = () => matchMedia('(max-width:820px), (max-aspect-ratio:1/1), (pointer:coarse)').matches; // zelfde voorwaarde als in style.css
 function drawPieces() {
   const small = compact(), fit = (p, max, u) => Math.min(u, max / p.h, (small ? 46 : 130) / p.w);
   $('next').innerHTML = game.queue.map((p, i) => pieceSvg(p, small ? fit(p, 44, 15) : fit(p, 100, i ? 19 : 27))).join('');
@@ -153,7 +153,8 @@ function menu() {
       <li><b>Lekken helpen.</b> Een open buis tegen een ander blok spuit dat blok mee weg.</li>
       <li><b>Goud</b> past overal op. <b>Rood</b> ontploft.</li>
     </ul>
-    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> schuiven &nbsp; <kbd>↑</kbd> <kbd>Z</kbd> draaien &nbsp; <kbd>M</kbd> spiegelen &nbsp; <kbd>↓</kbd> sneller<br><kbd>Spatie</kbd> laten vallen &nbsp; <kbd>C</kbd> bewaren &nbsp; <kbd>F</kbd> doorspoelen &nbsp; <kbd>P</kbd> pauze</p></div>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> schuiven &nbsp; <kbd>↑</kbd> <kbd>Z</kbd> draaien &nbsp; <kbd>M</kbd> spiegelen &nbsp; <kbd>↓</kbd> sneller<br><kbd>Spatie</kbd> laten vallen &nbsp; <kbd>C</kbd> bewaren &nbsp; <kbd>F</kbd> doorspoelen &nbsp; <kbd>P</kbd> pauze</p>
+    <p class="keys thumbs">Speel met je twee duimen op de knoppen onderaan. Houd links of rechts ingedrukt om door te schuiven. Tik op Bewaard om een blok te bewaren. Vegen over het speelveld kan ook.</p></div>
     <div class="board" id="scores">${boardHtml()}</div>`);
   $('go').onclick = play;
   $('rename').onclick = askName;
@@ -270,6 +271,12 @@ function autoRepeat(dt) {
 }
 
 document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); act(b.dataset.act); }));
+// Links en rechts: tik is één vakje, ingedrukt houden schuift door
+document.querySelectorAll('[data-dir]').forEach((b) => {
+  const dir = +b.dataset.dir, stop = () => held.delete(dir);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (demo) return; held.delete(dir); held.set(dir, 0); game.move(dir); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, stop);
+});
 $('pause').onclick = (e) => { e.currentTarget.blur(); pause(); };
 const paintMute = () => { $('mute').textContent = audio.muted ? '🔇' : '🔊'; };
 $('mute').onclick = (e) => { e.currentTarget.blur(); audio.unlock(); audio.toggleMute(); paintMute(); };
@@ -302,14 +309,14 @@ const endTouch = (e) => {
 };
 addEventListener('pointerup', endTouch);
 addEventListener('pointercancel', endTouch);
-addEventListener('contextmenu', (e) => { if (e.target.id === 'stage') e.preventDefault(); });
+addEventListener('contextmenu', (e) => { if (e.target.id === 'stage' || e.target.closest?.('.touch')) e.preventDefault(); });
 addEventListener('blur', () => { held.clear(); pause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
 // ── Lus ──────────────────────────────────────────────────────────────
 function layout() {
   const small = compact();
-  const { half } = view.resize(small ? { top: 90, bottom: 86, side: 0 } : { top: 6, bottom: 6, side: 200 });
+  const { half } = view.resize(small ? { top: 90, bottom: innerWidth > innerHeight ? 8 : document.querySelector('.touch').offsetHeight + 6, side: 0 } : { top: 6, bottom: 6, side: 200 });
   document.documentElement.style.setProperty('--half', `${half}px`);
   drawPieces();
 }
