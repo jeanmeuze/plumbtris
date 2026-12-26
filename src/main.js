@@ -1,4 +1,4 @@
-import { Game, COLS, FLUSH_COST, COMBO_WINDOW, CELLS_PER_LEVEL, DIRS, ROWS } from './engine.js';
+import { Game, COLS, FLUSH_COST, COMBO_WINDOW, CELLS_PER_LEVEL, DIRS, ROWS, FEATURES } from './engine.js';
 import { View, COLORS } from './render.js';
 import { bestMove } from './bot.js';
 import * as audio from './audio.js';
@@ -149,11 +149,11 @@ function menu() {
     <button class="cta" id="go">Spelen</button>
     <p class="who">Je speelt als <b>${esc(player())}</b> <button id="rename">Wijzig</button></p>
     <ul class="tips">
-      <li><b>Elk blok is uniek.</b> Draai het, spiegel het of bewaar het voor later.</li>
+      <li><b>Elk blok is uniek.</b> ${FEATURES.mirror ? 'Draai het, spiegel het' : 'Draai het'} of bewaar het voor later.</li>
       <li><b>Lekken helpen.</b> Een open buis tegen een ander blok spuit dat blok mee weg.</li>
       <li><b>Goud</b> past overal op. <b>Rood</b> ontploft.</li>
     </ul>
-    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> schuiven &nbsp; <kbd>↑</kbd> <kbd>Z</kbd> draaien &nbsp; <kbd>M</kbd> spiegelen &nbsp; <kbd>↓</kbd> sneller<br><kbd>Spatie</kbd> laten vallen &nbsp; <kbd>C</kbd> bewaren &nbsp; <kbd>F</kbd> doorspoelen &nbsp; <kbd>P</kbd> pauze</p>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> schuiven &nbsp; <kbd>↑</kbd> <kbd>Z</kbd> draaien &nbsp; ${FEATURES.mirror ? '<kbd>M</kbd> spiegelen &nbsp; ' : ''}<kbd>↓</kbd> sneller<br><kbd>Spatie</kbd> laten vallen &nbsp; <kbd>C</kbd> bewaren &nbsp; ${FEATURES.flush ? '<kbd>F</kbd> doorspoelen &nbsp; ' : ''}<kbd>P</kbd> pauze</p>
     <p class="keys thumbs">Speel met je twee duimen op de knoppen onderaan. Houd links of rechts ingedrukt om door te schuiven. Tik op Bewaard om een blok te bewaren. Vegen over het speelveld kan ook.</p></div>
     <div class="board" id="scores">${boardHtml()}</div>`);
   $('go').onclick = play;
@@ -229,7 +229,8 @@ const actions = {
   cw: () => game.rotate(1), ccw: () => game.rotate(-1), mirror: () => game.mirror(),
   hold: () => game.holdPiece(), drop: () => game.hardDrop(), flush: () => game.useFlush(),
 };
-const act = (a) => { if (!demo) actions[a](); };
+const enabled = (a) => FEATURES[a] !== false;
+const act = (a) => { if (!demo && enabled(a)) actions[a](); };
 const KEYS = { ArrowUp: 'cw', KeyX: 'cw', KeyW: 'cw', KeyZ: 'ccw', KeyM: 'mirror', KeyC: 'hold', ShiftLeft: 'hold', ShiftRight: 'hold', Space: 'drop', KeyF: 'flush' };
 const LETTERS = { z: 'ccw', x: 'cw', w: 'cw', m: 'mirror', c: 'hold', f: 'flush' }; // letter telt, niet de positie (azerty)
 const DAS = 0.15, ARR = 0.036;
@@ -270,6 +271,7 @@ function autoRepeat(dt) {
   held.set(last, t);
 }
 
+document.querySelectorAll('[data-act]').forEach((b) => { b.hidden = !enabled(b.dataset.act); });
 document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); act(b.dataset.act); }));
 // Links en rechts: tik is één vakje, ingedrukt houden schuift door
 document.querySelectorAll('[data-dir]').forEach((b) => {

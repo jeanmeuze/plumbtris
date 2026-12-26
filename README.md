@@ -7,8 +7,10 @@ Een 3D-blokkenspel met buizen. Verbind de koude linkerwand met de warme rechterw
 - Elk blok wordt ter plekke gemaakt: willekeurige vorm (1 tot 5 cellen) en willekeurige openingen, nooit doodlopend.
 - Een netwerk dat beide wanden raakt, verdwijnt. Open uiteinden (lekken) spuiten het blok ernaast mee weg.
 - Een nieuwe doorstroming binnen 6 blokken verlengt je reeks en verhoogt de vermenigvuldiger.
-- Goud verbindt met elke buur, rood blaast 3×3 op. 45 opgeruimde buizen vullen de spoelbak: die wist de onderste 4 rijen.
+- Goud verbindt met elke buur, rood blaast 3×3 op.
 - De spelleider geeft vaker een passend blok als je bord hoog staat of als het lang droog blijft.
+
+Spiegelen en doorspoelen zijn voorlopig verborgen. Zet ze terug met `FEATURES` in `src/engine.js`.
 
 ## Ontwikkelen
 

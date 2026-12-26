@@ -13,6 +13,8 @@ export const DIRS = [
 ];
 export const PALETTE_SIZE = 8;
 export const FLUSH_COST = 45;
+/** Voorlopig verborgen spelonderdelen: zet op true om knop, toets en uitleg terug te halen. */
+export const FEATURES = { mirror: false, flush: false };
 const LOCK_DELAY = 480;
 const MAX_LOCK_RESETS = 14;
 export const COMBO_WINDOW = 6; // zoveel blokken heb je om je reeks te verlengen
@@ -62,7 +64,7 @@ export function generatePiece(rng, level = 1) {
     if (o && !(c.mask & d.bit) && rng() < 0.3) { c.mask |= d.bit; o.mask |= d.opp; }
   }
   const outside = (c) => DIRS.filter((d) => !at(c.x + d.dx, c.y + d.dy) && !(c.mask & d.bit));
-  const openness = Math.max(0.28, 0.42 - level * 0.008); // hogere levels: minder openingen
+  const openness = Math.max(0.2, 0.42 - level * 0.015); // hogere levels: minder openingen
   const bits = (m) => DIRS.filter((d) => m & d.bit).length;
   for (const c of cells) {
     // Nooit doodlopend: elke cel heeft minstens twee openingen
@@ -202,7 +204,7 @@ export function applyGravity(board) {
 export function orientations(piece) {
   if (piece.kind !== 'pipe') return [piece];
   const out = [], seen = new Set();
-  for (const p of [piece, mirror(piece)]) for (let r = 0; r < 4; r++) {
+  for (const p of FEATURES.mirror ? [piece, mirror(piece)] : [piece]) for (let r = 0; r < 4; r++) {
     const o = rotate(p, r);
     const key = o.cells.map((c) => `${c.x},${c.y},${c.mask}`).sort().join('|');
     if (!seen.has(key)) { seen.add(key); out.push(o); }
@@ -419,7 +421,7 @@ export class Game {
     this.cleared += n;
     const before = this.flush;
     this.flush = Math.min(FLUSH_COST, this.flush + n);
-    if (before < FLUSH_COST && this.flush === FLUSH_COST) this.emit('flushReady');
+    if (FEATURES.flush && before < FLUSH_COST && this.flush === FLUSH_COST) this.emit('flushReady');
     const lvl = levelFor(this.cleared);
     if (lvl > this.level) { this.level = lvl; this.emit('level', { level: lvl }); }
   }
